@@ -1,0 +1,102 @@
+<div class="page-head">
+  <div>
+    <h1>Analytique des opérations</h1>
+    <p>Indicateurs calculés en continu par Kafka Streams</p>
+  </div>
+  <div class="actions">
+    <span class="live" [class.live-on]="mode() === 'live'" [class.live-polling]="mode() === 'polling'">
+      <span class="pulse"></span>
+      @switch (mode()) {
+        @case ('live') { En direct }
+        @case ('polling') { Actualisation toutes les 5 s }
+        @default { Connexion… }
+      }
+    </span>
+    <button class="btn btn-primary" (click)="generate()" [disabled]="generating()">
+      {{ generating() ? 'Génération…' : 'Générer 10 opérations' }}
+    </button>
+  </div>
+</div>
+
+@if (error()) {
+  <div class="alert alert-error">{{ error() }}</div>
+}
+@if (notice()) {
+  <div class="alert alert-success">{{ notice() }}</div>
+}
+
+<div class="stats">
+  <div class="card stat">
+    <span class="stat-label">Opérations</span>
+    <span class="stat-value">{{ summary()?.operations ?? '…' }}</span>
+    <span class="stat-hint">sur {{ summary()?.accounts ?? 0 }} comptes</span>
+  </div>
+  <div class="card stat">
+    <span class="stat-label">Total des débits</span>
+    <span class="stat-value debit">{{ (summary()?.totalDebit ?? 0) | currency: 'MAD' : 'symbol' : '1.0-0' }}</span>
+  </div>
+  <div class="card stat">
+    <span class="stat-label">Total des crédits</span>
+    <span class="stat-value credit">{{ (summary()?.totalCredit ?? 0) | currency: 'MAD' : 'symbol' : '1.0-0' }}</span>
+  </div>
+  <div class="card stat highlight">
+    <span class="stat-label">Flux net</span>
+    <span class="stat-value">{{ (summary()?.net ?? 0) | currency: 'MAD' : 'symbol' : '1.0-0' }}</span>
+    <div class="split-bar" title="Part des débits dans le volume">
+      <div class="split-debit" [style.width.%]="debitPercent()"></div>
+    </div>
+    <span class="stat-hint">{{ debitPercent() }} % de débits</span>
+  </div>
+</div>
+
+<div class="card">
+  <div class="card-head">
+    <h2>Indicateurs par compte</h2>
+    @if (updatedAt(); as at) {
+      <span class="muted">Mis à jour à {{ at | date: 'HH:mm:ss' }}</span>
+    }
+  </div>
+  @if (accounts().length) {
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Compte</th>
+            <th class="num">Opérations</th>
+            <th class="num">Débits</th>
+            <th class="num">Crédits</th>
+            <th class="num">Net</th>
+            <th>Dernière fenêtre</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (a of accounts(); track a.accountId) {
+            <tr>
+              <td class="mono" [title]="a.accountId">{{ shortId(a.accountId) }}</td>
+              <td class="num amount">{{ a.count }}</td>
+              <td class="num amount debit">{{ a.totalDebit | currency: 'MAD' : 'symbol' : '1.2-2' }}</td>
+              <td class="num amount credit">{{ a.totalCredit | currency: 'MAD' : 'symbol' : '1.2-2' }}</td>
+              <td class="num amount" [class.debit]="a.net < 0" [class.credit]="a.net >= 0">
+                {{ a.net | currency: 'MAD' : 'symbol' : '1.2-2' }}
+              </td>
+              <td>
+                @if (a.latestWindow; as w) {
+                  <span class="badge badge-window">{{ w.windowStart | date: 'HH:mm' }} – {{ w.windowEnd | date: 'HH:mm' }}</span>
+                  <span class="window-detail">
+                    {{ w.count }} op. · net {{ w.net | number: '1.0-0' }} MAD
+                  </span>
+                } @else {
+                  <span class="muted">—</span>
+                }
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  } @else if (summary()) {
+    <p class="empty">Aucune opération traitée pour le moment. Clique sur « Générer 10 opérations ».</p>
+  } @else if (!error()) {
+    <p class="empty">Chargement des indicateurs…</p>
+  }
+</div>

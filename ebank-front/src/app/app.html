@@ -6,10 +6,8 @@
     </div>
 
     <nav>
-      @for (link of links; track link.path) {
-        <a [routerLink]="link.path"
-           routerLinkActive="active"
-           [routerLinkActiveOptions]="{ exact: link.exact }">
+      @for (link of links(); track link.path) {
+        <a [routerLink]="link.path" routerLinkActive="active">
           <span class="icon">{{ link.icon }}</span>
           <span>{{ link.label }}</span>
         </a>
@@ -30,7 +28,16 @@
       </a>
     </div>
 
-    <p class="sidebar-foot">Microservices · Spring Boot</p>
+    @if (auth.user(); as user) {
+      <div class="user">
+        <span class="avatar">{{ user.name.charAt(0) }}</span>
+        <div class="user-info">
+          <span class="user-name">{{ user.name }}</span>
+          <span class="user-role">{{ roleLabel() }}</span>
+        </div>
+        <button class="logout" (click)="auth.logout()" title="Se déconnecter">⎋</button>
+      </div>
+    }
   </aside>
 
   <main class="content">

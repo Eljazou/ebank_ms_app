@@ -1,0 +1,39 @@
+<div class="page-head">
+  <div>
+    <h1>Tableau de bord crédits</h1>
+    <p>Demandes déposées depuis l'application et depuis Telegram</p>
+  </div>
+</div>
+
+@if (error()) { <div class="alert alert-error">{{ error() }}</div> }
+
+<form class="card filters" (ngSubmit)="load()">
+  <label class="field">Déposées du
+    <input class="input" type="date" name="from" [(ngModel)]="from">
+  </label>
+  <label class="field">au
+    <input class="input" type="date" name="to" [(ngModel)]="to">
+  </label>
+  <button class="btn btn-primary" type="submit">Appliquer</button>
+  <button class="btn btn-ghost" type="button" (click)="reset()">Toute la période</button>
+</form>
+
+@if (stats(); as s) {
+  <div class="stats">
+    <div class="card stat"><span class="stat-label">En attente</span><span class="stat-value pending">{{ s.pending }}</span></div>
+    <div class="card stat"><span class="stat-label">Acceptées</span><span class="stat-value accepted">{{ s.accepted }}</span></div>
+    <div class="card stat"><span class="stat-label">Refusées</span><span class="stat-value refused">{{ s.refused }}</span></div>
+    <div class="card stat highlight"><span class="stat-label">Délai moyen de décision</span><span class="stat-value">{{ delay() }}</span></div>
+  </div>
+
+  <div class="card">
+    <h2>Répartition ({{ s.total }} demande(s))</h2>
+    <div class="bar">
+      <span class="seg pending" [style.width.%]="percent(s.pending)"></span>
+      <span class="seg accepted" [style.width.%]="percent(s.accepted)"></span>
+      <span class="seg refused" [style.width.%]="percent(s.refused)"></span>
+    </div>
+    <p class="muted">Par canal : application {{ s.byChannel.ANGULAR }} · Telegram {{ s.byChannel.TELEGRAM }}
+      · taux d'acceptation {{ (s.accepted + s.refused) ? (s.accepted / (s.accepted + s.refused) * 100 | number: '1.0-0') + ' %' : '—' }}</p>
+  </div>
+}

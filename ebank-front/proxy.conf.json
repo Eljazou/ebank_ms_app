@@ -11,6 +11,30 @@
     "changeOrigin": true,
     "pathRewrite": { "^/api": "/EBANK-SERVICE" }
   },
+  "/api/operations": {
+    "target": "http://localhost:9999",
+    "secure": false,
+    "changeOrigin": true,
+    "pathRewrite": { "^/api": "/EBANK-SERVICE" }
+  },
+  "/api/credits": {
+    "target": "http://localhost:9999",
+    "secure": false,
+    "changeOrigin": true,
+    "pathRewrite": { "^/api": "/CREDIT-SERVICE" }
+  },
+  "/api/telegram": {
+    "target": "http://localhost:9999",
+    "secure": false,
+    "changeOrigin": true,
+    "pathRewrite": { "^/api": "/CREDIT-SERVICE" }
+  },
+  "/api/analytics": {
+    "target": "http://localhost:9999",
+    "secure": false,
+    "changeOrigin": true,
+    "pathRewrite": { "^/api": "/ANALYTICS-SERVICE" }
+  },
   "/api/chat": {
     "target": "http://localhost:8058",
     "secure": false,

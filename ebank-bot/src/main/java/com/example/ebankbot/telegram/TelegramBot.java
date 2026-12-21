@@ -1,6 +1,7 @@
 package com.example.ebankbot.telegram;
 
 import com.example.ebankbot.agents.EbankAiAgent;
+import com.example.ebankbot.credit.CreditConversation;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
@@ -17,8 +18,9 @@ import org.telegram.telegrambots.meta.exceptions.TelegramApiException;
 import org.telegram.telegrambots.meta.generics.TelegramClient;
 
 /**
- * Bot Telegram : chaque message texte reçu est envoyé à l'agent IA ebank,
- * et sa réponse est renvoyée dans la même conversation.
+ * Bot Telegram. Les commandes de crédit (/lier, /credit, /mesdemandes, /annuler) et les étapes d'une
+ * demande en cours (montant, durée, OUI) sont traitées par {@link CreditConversation}, sans LLM.
+ * Les autres messages vont à l'agent IA ebank, et sa réponse est renvoyée dans la même conversation.
  * Le bot n'est créé que si telegram.bot.token a une valeur (voir secrets.properties).
  */
 @Component
@@ -28,11 +30,14 @@ public class TelegramBot implements SpringLongPollingBot, LongPollingSingleThrea
     private static final Logger log = LoggerFactory.getLogger(TelegramBot.class);
 
     private final EbankAiAgent ebankAiAgent;
+    private final CreditConversation creditConversation;
     private final String botToken;
     private final TelegramClient telegramClient;
 
-    public TelegramBot(EbankAiAgent ebankAiAgent, @Value("${telegram.bot.token}") String botToken) {
+    public TelegramBot(EbankAiAgent ebankAiAgent, CreditConversation creditConversation,
+                       @Value("${telegram.bot.token}") String botToken) {
         this.ebankAiAgent = ebankAiAgent;
+        this.creditConversation = creditConversation;
         this.botToken = botToken;
         this.telegramClient = new OkHttpTelegramClient(botToken);
     }
@@ -52,13 +57,13 @@ public class TelegramBot implements SpringLongPollingBot, LongPollingSingleThrea
         if (!update.hasMessage() || !update.getMessage().hasText()) return;
 
         Message message = update.getMessage();
+        // l'id du chat vient de Telegram ; il sert de clé au lien E-Bank et à la mémoire de conversation
         String chatId = message.getChatId().toString();
-        // l'id du chat sert de conversationId : une mémoire par conversation Telegram
-        String conversationId = "telegram-" + chatId;
 
         String response;
         try {
-            response = ebankAiAgent.chat(message.getText(), conversationId);
+            response = creditConversation.handle(chatId, message.getText())
+                    .orElseGet(() -> ebankAiAgent.chatTelegram(message.getText(), chatId));
         } catch (Exception e) {
             log.error("Erreur de l'agent IA", e);
             response = "Désolé, une erreur est survenue. Réessayez dans un instant.";

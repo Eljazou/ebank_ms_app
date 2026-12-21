@@ -1,0 +1,9 @@
+.form, .recap { max-width: 480px; display: flex; flex-direction: column; gap: 16px; }
+.hint { font-weight: 400; font-size: 12px; }
+dl { display: grid; grid-template-columns: 120px 1fr; gap: 8px; margin: 0; }
+dt { color: var(--muted); }
+dd { margin: 0; }
+.actions { display: flex; gap: 8px; justify-content: flex-end; }
+.done { text-align: center; align-items: center; }
+.done .actions { justify-content: center; }
+.reference { font-size: 26px; font-weight: 700; color: var(--primary); margin: 0; letter-spacing: 0.04em; }

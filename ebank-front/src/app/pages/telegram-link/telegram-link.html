@@ -1,0 +1,34 @@
+<div class="page-head">
+  <div>
+    <h1>Lier mon compte Telegram</h1>
+    <p>Pour déposer et suivre vos demandes de crédit depuis le chatbot Telegram</p>
+  </div>
+  <button class="btn btn-ghost" (click)="refresh()">↻ Actualiser</button>
+</div>
+
+@if (error()) { <div class="alert alert-error">{{ error() }}</div> }
+
+@if (status(); as s) {
+  @if (s.linked) {
+    <div class="card box">
+      <p><span class="badge badge-accepted">Compte lié</span></p>
+      <p>Chat Telegram <span class="mono">{{ s.chatId }}</span>, lié le {{ s.linkedAt | date: 'dd/MM/yyyy HH:mm' }}.</p>
+      <p class="muted">Dans le bot : <span class="mono">/credit</span> pour déposer une demande,
+        <span class="mono">/mesdemandes</span> pour suivre vos demandes.</p>
+      <div><button class="btn btn-danger" (click)="unlink()">Supprimer le lien</button></div>
+    </div>
+  } @else {
+    <div class="card box">
+      <ol>
+        <li>Générez un code (valable 10 minutes, utilisable une seule fois).</li>
+        <li>Ouvrez le <a [href]="botUrl" target="_blank" rel="noopener">bot Telegram E-Bank</a>.</li>
+        <li>Envoyez-lui le message affiché ci-dessous, puis actualisez cette page.</li>
+      </ol>
+      @if (code(); as c) {
+        <p class="command mono">/lier {{ c.code }}</p>
+        <p class="muted">Expire à {{ c.expiresAt | date: 'HH:mm' }}</p>
+      }
+      <div><button class="btn btn-primary" (click)="generate()">{{ code() ? 'Nouveau code' : 'Générer un code' }}</button></div>
+    </div>
+  }
+}
