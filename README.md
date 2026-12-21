@@ -285,7 +285,48 @@ cd gateway-service && ./mvnw test    # 401/403 au gateway
 cd ebank-bot && ./mvnw test          # aucune demande sans OUI, annulation, expiration, service indisponible
 cd ebank_service && ./mvnw test      # opérations et publication Kafka
 cd analytics-service && ./mvnw test  # topologie Kafka Streams, accès réservé au conseiller
+cd customer_service && ./mvnw test   # non-régression des modules existants
+cd discovery-service && ./mvnw test
+cd ebank-front && npx ng build
 ```
+
+![Résultats des tests](docs/screenshots/suite/tests-results.png)
+
+### Captures d'écran
+
+**Connexion Keycloak (OpenID Connect)**
+
+![Connexion Keycloak](docs/screenshots/suite/keycloak-login.png)
+
+**Espace client : dépôt d'une demande (saisie, récapitulatif, référence)**
+
+| Saisie | Récapitulatif à confirmer | Référence reçue |
+|---|---|---|
+| ![Formulaire](docs/screenshots/suite/client-credit-form.png) | ![Récapitulatif](docs/screenshots/suite/client-credit-recap.png) | ![Référence](docs/screenshots/suite/client-credit-reference.png) |
+
+**Espace client : mes demandes (application et Telegram) et liaison du compte Telegram**
+
+![Mes demandes](docs/screenshots/suite/client-my-credits.png)
+
+![Lier Telegram](docs/screenshots/suite/client-telegram-link.png)
+
+**Espace conseiller : toutes les demandes, traitement avec motif obligatoire**
+
+![Demandes de crédit](docs/screenshots/suite/advisor-credits.png)
+
+![Décision](docs/screenshots/suite/advisor-decision.png)
+
+**Tableau de bord conseiller (compteurs, délai moyen, filtre par période)**
+
+![Tableau de bord](docs/screenshots/suite/advisor-dashboard.png)
+
+**Opérations bancaires en temps réel (Kafka Streams, mise à jour automatique)**
+
+![Opérations live](docs/screenshots/suite/advisor-operations-live.png)
+
+**Droits appliqués côté serveur (appels réels via le gateway)**
+
+![Droits API](docs/screenshots/suite/api-rights.png)
 
 ---
 

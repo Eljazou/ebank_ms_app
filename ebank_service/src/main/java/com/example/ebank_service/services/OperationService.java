@@ -34,8 +34,8 @@ public class OperationService {
     /** Records a debit or credit, updates the balance and announces the operation once committed. */
     @Transactional
     public Operation record(String accountId, OperationType type, double amount, String description) {
-        if (type == null) throw new InvalidOperationException("Operation type is required (DEBIT or CREDIT)");
-        if (!(amount > 0)) throw new InvalidOperationException("Amount must be strictly positive");
+        if (type == null) throw new InvalidOperationException("Le type d'opération est obligatoire (DEBIT ou CREDIT)");
+        if (!(amount > 0)) throw new InvalidOperationException("Le montant doit être strictement positif");
         BankAccount account = bankAccountRepository.findById(accountId)
                 .orElseThrow(() -> new AccountNotFoundException(accountId));
         if (type == OperationType.DEBIT && amount > account.getBalance()) {

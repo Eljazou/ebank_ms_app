@@ -27,10 +27,10 @@ public class OperationSimulator {
 
     public List<Operation> simulate(int count) {
         if (count < 1 || count > MAX_COUNT) {
-            throw new InvalidOperationException("count must be between 1 and " + MAX_COUNT);
+            throw new InvalidOperationException("count doit être compris entre 1 et " + MAX_COUNT);
         }
         List<String> accountIds = bankAccountRepository.findAll().stream().map(BankAccount::getId).toList();
-        if (accountIds.isEmpty()) throw new InvalidOperationException("No bank account to operate on");
+        if (accountIds.isEmpty()) throw new InvalidOperationException("Aucun compte bancaire disponible");
         return IntStream.range(0, count)
                 .mapToObj(i -> randomOperation(accountIds.get(ThreadLocalRandom.current().nextInt(accountIds.size()))))
                 .toList();

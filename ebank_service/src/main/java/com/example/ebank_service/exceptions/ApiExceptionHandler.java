@@ -22,7 +22,7 @@ public class ApiExceptionHandler {
     @ExceptionHandler(HttpMessageNotReadableException.class)
     ProblemDetail unreadable(HttpMessageNotReadableException e) {
         return ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST,
-                "Malformed request body: type must be DEBIT or CREDIT and amount a number");
+                "Requête mal formée : le type doit être DEBIT ou CREDIT et le montant un nombre");
     }
 
     @ExceptionHandler(InsufficientBalanceException.class)

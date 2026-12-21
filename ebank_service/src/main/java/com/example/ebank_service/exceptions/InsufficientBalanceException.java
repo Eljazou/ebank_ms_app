@@ -4,7 +4,7 @@ import java.util.Locale;
 
 public class InsufficientBalanceException extends RuntimeException {
     public InsufficientBalanceException(String accountId, double balance, double amount) {
-        super(String.format(Locale.ROOT, "Insufficient balance on account %s: balance %.2f, debit %.2f",
+        super(String.format(Locale.ROOT, "Solde insuffisant sur le compte %s : solde %.2f, débit %.2f",
                 accountId, balance, amount));
     }
 }
