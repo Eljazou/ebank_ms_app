@@ -5,6 +5,8 @@ import com.example.creditservice.domain.CreditRequest;
 import com.example.creditservice.domain.CreditStatus;
 import com.example.creditservice.domain.Owner;
 import com.example.creditservice.repository.CreditRequestRepository;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -24,6 +26,8 @@ import java.util.OptionalDouble;
 @Transactional
 public class CreditRequestService {
 
+    private static final Logger log = LoggerFactory.getLogger(CreditRequestService.class);
+
     private final CreditRequestRepository repository;
     private final ReferenceGenerator references;
     private final Clock clock;
@@ -39,7 +43,9 @@ public class CreditRequestService {
         CreditTerms.validate(amount, durationMonths);
         CreditRequest request = new CreditRequest(uniqueReference(), owner, amount, durationMonths,
                 channel, clock.instant());
-        return repository.save(request);
+        CreditRequest saved = repository.save(request);
+        log.info("Demande {} déposée par {} via {}", saved.getReference(), owner.username(), channel);
+        return saved;
     }
 
     @Transactional(readOnly = true)
@@ -77,6 +83,7 @@ public class CreditRequestService {
         } catch (IllegalStateException e) {
             throw new AlreadyDecidedException(e.getMessage());
         }
+        log.info("Demande {} : {} par {}", reference, decision.label(), advisor);
         return request;
     }
 
