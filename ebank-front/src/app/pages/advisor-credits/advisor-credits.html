@@ -34,13 +34,15 @@
       <table>
         <thead>
           <tr><th>Référence</th><th>Client</th><th>Canal</th><th>Déposée le</th>
-            <th style="text-align:right">Montant</th><th>Durée</th><th>Statut</th><th></th></tr>
+            <th style="text-align:right">Montant</th><th>Durée</th><th>Statut</th><th>Décision</th></tr>
         </thead>
         <tbody>
           @for (r of requests(); track r.reference) {
-            <tr [class.selected]="selected()?.reference === r.reference">
+            <tr [class.selected]="selected()?.reference === r.reference"
+                [class.clickable]="r.status === 'EN_ATTENTE'"
+                (click)="r.status === 'EN_ATTENTE' && open(r)">
               <td class="mono">{{ r.reference }}</td>
-              <td>{{ r.ownerName }} <span class="muted">({{ r.ownerUsername }})</span></td>
+              <td [title]="r.ownerUsername">{{ r.ownerName }}</td>
               <td><span class="badge badge-channel">{{ r.channel === 'TELEGRAM' ? 'Telegram' : 'Application' }}</span></td>
               <td>{{ r.createdAt | date: 'dd/MM/yyyy HH:mm' }}</td>
               <td class="amount" style="text-align:right">{{ r.amount | currency: 'MAD' : 'symbol' : '1.0-2' }}</td>
@@ -48,7 +50,7 @@
               <td><app-status-badge [request]="r" /></td>
               <td>
                 @if (r.status === 'EN_ATTENTE') {
-                  <button class="btn btn-ghost" (click)="open(r)">Traiter</button>
+                  <button class="btn btn-primary btn-sm" (click)="open(r); $event.stopPropagation()">Traiter</button>
                 } @else {
                   <span class="muted" [title]="r.decisionReason ?? ''">par {{ r.decidedBy }}</span>
                 }
