@@ -1,6 +1,7 @@
 package com.example.ebank_service.services;
 
 import com.example.ebank_service.entities.BankAccount;
+import com.example.ebank_service.exceptions.AccountNotFoundException;
 import com.example.ebank_service.feign.CustomerRestClient;
 import com.example.ebank_service.model.Customer;
 import com.example.ebank_service.repositories.BankAccountRepository;
@@ -31,7 +32,7 @@ public class BankAccountService {
     public BankAccount getBankAccountById(
             @McpToolParam(description = "The id of the bank account (a UUID string)") String id){
         BankAccount bankAccount = bankAccountRepository.findById(id)
-                .orElseThrow(() -> new RuntimeException("Account not found"));
+                .orElseThrow(() -> new AccountNotFoundException(id));
         bankAccount.setCustomer(customerRestClient.getCustomerById(bankAccount.getCustomerId()));
         return bankAccount;
     }
