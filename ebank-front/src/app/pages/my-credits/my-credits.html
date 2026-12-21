@@ -1,0 +1,42 @@
+<div class="page-head">
+  <div>
+    <h1>Mes demandes de crédit</h1>
+    <p>Demandes déposées depuis l'application ou depuis Telegram</p>
+  </div>
+  <div>
+    <button class="btn btn-ghost" (click)="load()">↻ Actualiser</button>
+    <a class="btn btn-primary" routerLink="/credits/new">+ Nouvelle demande</a>
+  </div>
+</div>
+
+@if (error()) { <div class="alert alert-error">{{ error() }}</div> }
+
+<div class="card">
+  @if (loading()) {
+    <p class="empty">Chargement…</p>
+  } @else if (requests().length) {
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr><th>Référence</th><th>Déposée le</th><th>Canal</th><th style="text-align:right">Montant</th>
+            <th>Durée</th><th>Statut</th><th>Motif</th></tr>
+        </thead>
+        <tbody>
+          @for (r of requests(); track r.reference) {
+            <tr>
+              <td class="mono">{{ r.reference }}</td>
+              <td>{{ r.createdAt | date: 'dd/MM/yyyy HH:mm' }}</td>
+              <td><span class="badge badge-channel">{{ r.channel === 'TELEGRAM' ? 'Telegram' : 'Application' }}</span></td>
+              <td class="amount" style="text-align:right">{{ r.amount | currency: 'MAD' : 'symbol' : '1.0-2' }}</td>
+              <td>{{ r.durationMonths }} mois</td>
+              <td><app-status-badge [request]="r" /></td>
+              <td class="muted">{{ r.decisionReason ?? '—' }}</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  } @else {
+    <p class="empty">Aucune demande pour l'instant.</p>
+  }
+</div>

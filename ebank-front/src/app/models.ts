@@ -17,3 +17,41 @@ export interface ChatMessage {
   from: 'user' | 'bot';
   text: string;
 }
+
+export type CreditStatus = 'EN_ATTENTE' | 'ACCEPTEE' | 'REFUSEE';
+export type CreditChannel = 'ANGULAR' | 'TELEGRAM';
+
+export interface CreditRequest {
+  reference: string;
+  amount: number;
+  durationMonths: number;
+  status: CreditStatus;
+  statusLabel: string;
+  channel: CreditChannel;
+  ownerUsername: string;
+  ownerName: string;
+  createdAt: string;
+  decidedAt: string | null;
+  decisionReason: string | null;
+  decidedBy: string | null;
+}
+
+export interface CreditStats {
+  pending: number;
+  accepted: number;
+  refused: number;
+  total: number;
+  averageDecisionHours: number | null;
+  byChannel: Record<CreditChannel, number>;
+}
+
+export interface TelegramLinkStatus {
+  linked: boolean;
+  chatId: string | null;
+  linkedAt: string | null;
+}
+
+export interface LinkCode {
+  code: string;
+  expiresAt: string;
+}

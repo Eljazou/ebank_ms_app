@@ -103,3 +103,13 @@ tbody tr.selected { background: var(--primary-soft); }
 
 .empty { text-align: center; color: var(--muted); padding: 32px; }
 .card { min-width: 0; }
+
+/* Statuts des demandes de crédit */
+.badge-pending { background: var(--warning-soft); color: var(--warning); }
+.badge-accepted { background: var(--success-soft); color: var(--success); }
+.badge-refused { background: var(--danger-soft); color: var(--danger); }
+.badge-channel { background: #f1f5f9; color: var(--muted); }
+.btn-success { background: var(--success); color: white; }
+.btn-danger { background: var(--danger); color: white; }
+.filters { display: flex; gap: 12px; align-items: flex-end; flex-wrap: wrap; margin-bottom: 16px; }
+.filters label.field { min-width: 160px; }

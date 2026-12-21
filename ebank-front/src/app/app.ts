@@ -1,6 +1,30 @@
-import { Component } from '@angular/core';
+import { Component, computed, inject } from '@angular/core';
 import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { BOT_LINKS } from './bots.config';
+import { AuthService } from './auth/auth.service';
+
+interface NavLink {
+  path: string;
+  label: string;
+  icon: string;
+}
+
+const CLIENT_LINKS: NavLink[] = [
+  { path: '/credits/mine', label: 'Mes demandes', icon: '▤' },
+  { path: '/credits/new', label: 'Demander un crédit', icon: '+' },
+  { path: '/telegram', label: 'Lier Telegram', icon: '⇄' },
+  { path: '/chat', label: 'Assistant IA', icon: '✦' }
+];
+
+const ADVISOR_LINKS: NavLink[] = [
+  { path: '/advisor/credits', label: 'Demandes de crédit', icon: '▤' },
+  { path: '/advisor/dashboard', label: 'Tableau de bord', icon: '◧' },
+  { path: '/advisor/operations', label: 'Opérations live', icon: '◷' },
+  { path: '/overview', label: 'Vue d\'ensemble', icon: '◉' },
+  { path: '/customers', label: 'Clients', icon: '◎' },
+  { path: '/accounts', label: 'Comptes', icon: '▥' },
+  { path: '/chat', label: 'Assistant IA', icon: '✦' }
+];
 
 @Component({
   selector: 'app-root',
@@ -9,12 +33,9 @@ import { BOT_LINKS } from './bots.config';
   styleUrl: './app.css'
 })
 export class App {
-  links = [
-    { path: '/', label: 'Tableau de bord', icon: '◧', exact: true },
-    { path: '/customers', label: 'Clients', icon: '◉', exact: false },
-    { path: '/accounts', label: 'Comptes', icon: '▤', exact: false },
-    { path: '/chat', label: 'Assistant IA', icon: '✦', exact: false }
-  ];
-
+  auth = inject(AuthService);
   bots = BOT_LINKS;
+
+  links = computed(() => this.auth.isAdvisor() ? ADVISOR_LINKS : this.auth.isClient() ? CLIENT_LINKS : []);
+  roleLabel = computed(() => this.auth.isAdvisor() ? 'Conseiller' : this.auth.isClient() ? 'Client' : '');
 }

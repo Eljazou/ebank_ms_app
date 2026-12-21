@@ -73,3 +73,10 @@ nav a.active { background: var(--primary); color: white; }
   .bots { flex-direction: row; }
   .section-title { display: none; }
 }
+
+.user { margin-top: auto; display: flex; align-items: center; gap: 10px; padding: 12px 8px 0; border-top: 1px solid rgba(255, 255, 255, 0.08); }
+.user-info { display: flex; flex-direction: column; min-width: 0; flex: 1; }
+.user-name { color: white; font-weight: 600; font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.user-role { color: #94a3b8; font-size: 12px; }
+.logout { background: transparent; border: none; color: #94a3b8; cursor: pointer; font-size: 18px; padding: 4px; }
+.logout:hover { color: white; }

@@ -1,0 +1,55 @@
+<div class="page-head">
+  <div>
+    <h1>Nouvelle demande de crédit</h1>
+    <p>Saisissez le montant et la durée, puis confirmez le dépôt.</p>
+  </div>
+</div>
+
+@if (error()) { <div class="alert alert-error">{{ error() }}</div> }
+
+@switch (step()) {
+  @case ('form') {
+    <form class="card form" (ngSubmit)="review()">
+      <label class="field">Montant (MAD)
+        <input class="input" type="number" name="amount" [(ngModel)]="amount"
+               [min]="minAmount" [max]="maxAmount" step="100" placeholder="ex. 50000" required>
+        <span class="hint">Entre 1 000 et 1 000 000 MAD</span>
+      </label>
+      <label class="field">Durée (mois)
+        <input class="input" type="number" name="duration" [(ngModel)]="durationMonths"
+               [min]="minDuration" [max]="maxDuration" step="1" placeholder="ex. 24" required>
+        <span class="hint">Entre 6 et 360 mois</span>
+      </label>
+      <button class="btn btn-primary" type="submit" [disabled]="!valid()">Continuer</button>
+    </form>
+  }
+  @case ('confirm') {
+    <div class="card recap">
+      <h2>Récapitulatif</h2>
+      <dl>
+        <dt>Montant</dt><dd class="amount">{{ amount | currency: 'MAD' : 'symbol' : '1.0-2' }}</dd>
+        <dt>Durée</dt><dd>{{ durationMonths }} mois</dd>
+      </dl>
+      <p class="muted">Une fois confirmée, la demande est transmise à votre conseiller avec le statut « En attente ».</p>
+      <div class="actions">
+        <button class="btn btn-ghost" (click)="step.set('form')" [disabled]="sending()">Modifier</button>
+        <button class="btn btn-primary" (click)="confirm()" [disabled]="sending()">
+          {{ sending() ? 'Envoi…' : 'Confirmer le dépôt' }}
+        </button>
+      </div>
+    </div>
+  }
+  @case ('done') {
+    @if (created(); as c) {
+      <div class="card recap done">
+        <p class="muted">Demande enregistrée</p>
+        <p class="reference mono">{{ c.reference }}</p>
+        <p>Statut : <span class="badge badge-pending">{{ c.statusLabel }}</span></p>
+        <div class="actions">
+          <a class="btn btn-ghost" routerLink="/credits/mine">Voir mes demandes</a>
+          <button class="btn btn-primary" (click)="restart()">Nouvelle demande</button>
+        </div>
+      </div>
+    }
+  }
+}
