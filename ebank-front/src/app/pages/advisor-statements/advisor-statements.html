@@ -1,0 +1,60 @@
+<div class="page-head">
+  <div>
+    <h1>Relevés mensuels</h1>
+    <p>Job Spring Batch « monthlyStatementJob » : planifié le 1er de chaque mois, relançable pour un mois donné</p>
+  </div>
+</div>
+
+@if (error()) { <div class="alert alert-error">{{ error() }}</div> }
+@if (result(); as r) {
+  <div class="alert alert-success">
+    Job {{ r.status }} pour {{ label(r.month) }} : {{ r.accountsRead }} compte(s) lu(s), {{ r.created }} relevé(s) créé(s),
+    {{ r.updated }} mis à jour (aucun doublon) · {{ r.totalForMonth }} relevé(s) pour ce mois.
+  </div>
+}
+
+<div class="card">
+  <form class="filters" (ngSubmit)="load()">
+    <label class="field">Mois
+      <input class="input" type="month" name="month" [(ngModel)]="month">
+    </label>
+    <button class="btn btn-ghost" type="submit">Afficher</button>
+    <button class="btn btn-primary" type="button" (click)="run()" [disabled]="!month || running()">
+      {{ running() ? 'Génération…' : '▶ Générer les relevés du mois' }}
+    </button>
+  </form>
+
+  @if (loading()) {
+    <p class="empty">Chargement…</p>
+  } @else if (list().length) {
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr><th>Mois</th><th>Client</th><th>Compte</th><th style="text-align:right">Ouverture</th><th style="text-align:right">Débits</th>
+            <th style="text-align:right">Crédits</th><th style="text-align:right">Clôture</th><th>Op.</th><th></th></tr>
+        </thead>
+        <tbody>
+          @for (s of list(); track s.id) {
+            <tr class="clickable" [class.selected]="selected()?.summary?.id === s.id" (click)="open(s)">
+              <td style="text-transform: capitalize">{{ label(s.period) }}</td>
+              <td>{{ s.customerName ?? ('Client ' + s.customerId) }}</td>
+              <td class="mono" [title]="s.accountId">{{ s.accountId.slice(0, 8) }}…</td>
+              <td class="amount" style="text-align:right">{{ s.openingBalance | currency: 'MAD' : 'symbol' : '1.2-2' }}</td>
+              <td class="amount" style="text-align:right">{{ s.totalDebits | currency: 'MAD' : 'symbol' : '1.2-2' }}</td>
+              <td class="amount" style="text-align:right">{{ s.totalCredits | currency: 'MAD' : 'symbol' : '1.2-2' }}</td>
+              <td class="amount" style="text-align:right">{{ s.closingBalance | currency: 'MAD' : 'symbol' : '1.2-2' }}</td>
+              <td>{{ s.operationCount }}</td>
+              <td><button class="btn btn-ghost" (click)="download(s); $event.stopPropagation()" title="Télécharger le PDF">⤓ PDF</button></td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  } @else {
+    <p class="empty">Aucun relevé pour ce mois. Lancez le job pour les générer.</p>
+  }
+</div>
+
+@if (selected(); as detail) {
+  <app-statement-view [statement]="detail" (closed)="selected.set(null)" (download)="download(detail.summary)" />
+}

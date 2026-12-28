@@ -330,6 +330,135 @@ cd ebank-front && npx ng build
 
 ---
 
+## Suite V3 : relevés mensuels (Spring Batch) et configuration centralisée
+
+La V3 complète le socle de la V2 avec le point **e** du sujet : un **service Relevés** qui génère, avec
+**Spring Batch**, un relevé mensuel pour chaque compte ayant au moins une opération sur la période, et un
+**config-service** (Spring Cloud Config) présent dans le schéma d'architecture. Contrats :
+[docs/suite-contracts.md](docs/suite-contracts.md#statement-service-8061).
+
+### Schéma d'architecture (V3)
+
+```mermaid
+flowchart LR
+    subgraph Angular["Angular :4200"]
+        CLI["Client"]
+        CON["Conseiller"]
+    end
+    KC["Keycloak :8080"]
+    GW["API Gateway :9999"]
+    DS["Discovery (Eureka) :8761"]
+    CFG["Config Service :8888<br/>config-repo/"]
+    CS["Customer Service :8056"]
+    ES["Ebank Service :8057"]
+    K[("Kafka")]
+    KS["Analytics Service :8060<br/>Kafka Streams"]
+    CR["Crédit Service :8059"]
+    CRDB[("BD Crédit")]
+    ST["Service Relevés :8061<br/>Spring Batch"]
+    STDB[("BD Relevés")]
+    CRON["Planification mensuelle<br/>@Scheduled 1er du mois"]
+    TG["Telegram"] <--> BOT["Chatbot IA + MCP :8058"] <--> LLM["LLM"]
+
+    Angular -- "OIDC" --> KC
+    Angular -- "REST + JWT" --> GW
+    KC -. "jetons" .-> GW
+    GW --> CS & ES & CR & KS & ST
+    ES <--> CS
+    ES -- "opérations" --> K --> KS
+    CR --> CRDB
+    BOT -- "MCP" --> CR
+    ST -- "Lecture des opérations<br/>GET /operations/monthly" --> ES
+    ST -- "Écriture des relevés" --> STDB
+    CRON --> ST
+    CFG -. "configuration" .-> GW & ES & CR & ST & CS & KS
+    DS -. "découverte" .-> GW
+```
+
+### Le job Spring Batch `monthlyStatementJob`
+
+| Étape | Classe | Rôle |
+|---|---|---|
+| Lecture (`ItemReader`) | `AccountOperationsReader` (`@StepScope`, paramètre `month`) | appelle `ebank-service` (`GET /operations/monthly?month=AAAA-MM`, résolu par Eureka) et rend, compte par compte, ceux qui ont au moins une opération sur le mois, avec leurs opérations et leur solde à la fin du mois |
+| Traitement (`ItemProcessor`) | `StatementProcessor` | calcule le total des débits, le total des crédits, le solde de clôture et le solde d'ouverture (clôture − crédits + débits), et prépare le relevé |
+| Écriture (`ItemWriter`) | `StatementWriter` | enregistre le relevé dans la base du service ; s'il existe déjà pour ce compte et ce mois, il est mis à jour au lieu d'être dupliqué. La contrainte unique `(account_id, period)` en base est la seconde garantie |
+
+- Le job traite les comptes par paquets de 10 (`chunk(10)`), ses métadonnées Spring Batch (`BATCH_JOB_EXECUTION`…)
+  sont dans la même base H2 que les relevés (`statement-service/data/statement-db`).
+- **Planification mensuelle** : `MonthlyStatementScheduler` lance le job le 1er de chaque mois à 2 h pour le mois
+  écoulé (`ebank.statements.cron`, modifiable dans `config-repo/statement-service.properties`).
+- **Lancement manuel** par le conseiller : page « Relevés mensuels » ou `POST /statements/jobs?month=AAAA-MM`.
+  Chaque lancement a un paramètre `run.at` unique, ce qui permet de relancer un mois déjà traité.
+- **Rattachement au client** : le relevé garde l'e-mail du titulaire (fourni par `customer-service`). Un client
+  ne voit que les relevés dont l'e-mail est l'e-mail **vérifié** de son jeton Keycloak (`client1@ebank.local` →
+  Sara Alaoui, client n° 1 ; `client2@ebank.local` → Youssef Bennani, client n° 2).
+- **Données fictives** : au démarrage, `ebank-service` crée un historique de débits et de crédits sur les
+  2 mois précédents pour chaque compte (`ebank.demo.history-months`, 0 pour désactiver).
+
+### Droits (appliqués par le statement-service)
+
+| Action | CLIENT | CONSEILLER |
+|---|---|---|
+| Ses relevés (`GET /statements/mine`) | les siens | — |
+| Un relevé et son PDF (`GET /statements/{id}`, `/{id}/pdf`) | le sien seulement, sinon 403 | tous |
+| Tous les relevés d'un mois (`GET /statements?month=`) | 403 | oui |
+| Lancer le job (`POST /statements/jobs?month=`) | 403 | oui |
+
+### Lancement (V3)
+
+```bash
+docker compose up -d                       # Keycloak (realm importé) + Kafka
+cd config-service    && ./mvnw spring-boot:run   # :8888, sert config-repo/ (facultatif pour les autres)
+cd discovery-service && ./mvnw spring-boot:run
+cd customer_service  && ./mvnw spring-boot:run
+cd ebank_service     && ./mvnw spring-boot:run   # crée l'historique fictif des 2 derniers mois
+cd credit-service    && ./mvnw spring-boot:run
+cd analytics-service && ./mvnw spring-boot:run
+cd statement-service && ./mvnw spring-boot:run   # :8061, Spring Batch
+cd gateway-service   && ./mvnw spring-boot:run
+cd ebank-bot         && ./mvnw spring-boot:run
+cd ebank-front && npm install && npm start       # http://localhost:4200
+```
+
+Chaque service importe `optional:configserver:http://localhost:8888` : si le config-service tourne, il lit
+`config-repo/application.properties` (commun) puis `config-repo/<service>.properties` ; sinon il démarre avec sa
+configuration locale. Vérification : http://localhost:8888/statement-service/default.
+
+### Démonstration attendue
+
+1. `conseiller` → « Relevés mensuels » → mois précédent → **Générer les relevés du mois** : le bandeau indique
+   par exemple « 18 compte(s) lu(s), 18 relevé(s) créé(s), 0 mis à jour ».
+2. `client1` → « Mes relevés » : ouvrir un relevé, vérifier solde d'ouverture + crédits − débits = solde de
+   clôture et la liste des opérations ; **⤓ PDF** télécharge le relevé.
+3. Relancer le job pour le **même mois** : « 0 relevé(s) créé(s), 18 mis à jour », le nombre de relevés du mois
+   ne change pas (aucun doublon).
+4. Interdictions :
+
+   ```bash
+   S=http://localhost:9999/STATEMENT-SERVICE
+   curl -i -X POST -H "Authorization: Bearer $(tok client1)" "$S/statements/jobs?month=2026-11"   # 403
+   curl -i -H "Authorization: Bearer $(tok client2)" $S/statements/<id d'un relevé de client1>      # 403
+   ```
+
+### Captures d'écran (V3)
+
+**Conseiller : relance du job pour le même mois, 0 relevé créé, 18 mis à jour (aucun doublon)**
+
+![Relevés mensuels](docs/screenshots/suite/advisor-statements-rerun.png)
+
+**Client : ses relevés, puis le détail d'un relevé (soldes, totaux, opérations du mois)**
+
+![Mes relevés](docs/screenshots/suite/client-statements.png)
+
+![Détail d'un relevé](docs/screenshots/suite/client-statement-detail.png)
+
+Exemple de PDF téléchargé : [docs/releve-exemple.pdf](docs/releve-exemple.pdf).
+
+Tests automatisés : `cd statement-service && ./mvnw test` (montants d'un relevé, relance sans doublon, droits,
+PDF) et `cd ebank_service && ./mvnw test` (lecture des opérations du mois et solde de fin de mois).
+
+---
+
 ## Project structure
 
 ```
@@ -340,6 +469,9 @@ ebank_ms_app/
 ├── ebank_service/       accounts: entity, repository, service (@McpTool), Feign client, REST controller
 ├── credit-service/      credit requests: REST API, MCP tools for the bot, Keycloak rights, own H2 database
 ├── analytics-service/   Kafka Streams indicators per account and period, SSE stream
+├── statement-service/   monthly bank statements: Spring Batch job (reader/processor/writer), schedule, PDF, own H2 database
+├── config-service/      Spring Cloud Config server (native), serves config-repo/
+├── config-repo/         shared and per-service configuration
 ├── ebank-bot/           AI agent, chat memory, /chat endpoint, discord/ and telegram/ bots, credit/ flow
 ├── ebank-front/         Angular app (Keycloak login, client and advisor spaces, live dashboards)
 ├── infra/keycloak/      realm export (roles, clients, demo users)

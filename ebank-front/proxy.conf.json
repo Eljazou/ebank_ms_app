@@ -3,42 +3,64 @@
     "target": "http://localhost:9999",
     "secure": false,
     "changeOrigin": true,
-    "pathRewrite": { "^/api": "/CUSTOMER-SERVICE" }
+    "pathRewrite": {
+      "^/api": "/CUSTOMER-SERVICE"
+    }
   },
   "/api/bankaccounts": {
     "target": "http://localhost:9999",
     "secure": false,
     "changeOrigin": true,
-    "pathRewrite": { "^/api": "/EBANK-SERVICE" }
+    "pathRewrite": {
+      "^/api": "/EBANK-SERVICE"
+    }
   },
   "/api/operations": {
     "target": "http://localhost:9999",
     "secure": false,
     "changeOrigin": true,
-    "pathRewrite": { "^/api": "/EBANK-SERVICE" }
+    "pathRewrite": {
+      "^/api": "/EBANK-SERVICE"
+    }
   },
   "/api/credits": {
     "target": "http://localhost:9999",
     "secure": false,
     "changeOrigin": true,
-    "pathRewrite": { "^/api": "/CREDIT-SERVICE" }
+    "pathRewrite": {
+      "^/api": "/CREDIT-SERVICE"
+    }
   },
   "/api/telegram": {
     "target": "http://localhost:9999",
     "secure": false,
     "changeOrigin": true,
-    "pathRewrite": { "^/api": "/CREDIT-SERVICE" }
+    "pathRewrite": {
+      "^/api": "/CREDIT-SERVICE"
+    }
   },
   "/api/analytics": {
     "target": "http://localhost:9999",
     "secure": false,
     "changeOrigin": true,
-    "pathRewrite": { "^/api": "/ANALYTICS-SERVICE" }
+    "pathRewrite": {
+      "^/api": "/ANALYTICS-SERVICE"
+    }
+  },
+  "/api/statements": {
+    "target": "http://localhost:9999",
+    "secure": false,
+    "changeOrigin": true,
+    "pathRewrite": {
+      "^/api": "/STATEMENT-SERVICE"
+    }
   },
   "/api/chat": {
     "target": "http://localhost:8058",
     "secure": false,
     "changeOrigin": true,
-    "pathRewrite": { "^/api": "" }
+    "pathRewrite": {
+      "^/api": ""
+    }
   }
 }

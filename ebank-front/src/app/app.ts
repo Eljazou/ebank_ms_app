@@ -12,6 +12,7 @@ interface NavLink {
 const CLIENT_LINKS: NavLink[] = [
   { path: '/credits/mine', label: 'Mes demandes', icon: '▤' },
   { path: '/credits/new', label: 'Demander un crédit', icon: '+' },
+  { path: '/statements/mine', label: 'Mes relevés', icon: '▦' },
   { path: '/telegram', label: 'Lier Telegram', icon: '⇄' },
   { path: '/chat', label: 'Assistant IA', icon: '✦' }
 ];
@@ -20,6 +21,7 @@ const ADVISOR_LINKS: NavLink[] = [
   { path: '/advisor/credits', label: 'Demandes de crédit', icon: '▤' },
   { path: '/advisor/dashboard', label: 'Tableau de bord', icon: '◧' },
   { path: '/advisor/operations', label: 'Opérations live', icon: '◷' },
+  { path: '/advisor/statements', label: 'Relevés mensuels', icon: '▦' },
   { path: '/overview', label: 'Vue d\'ensemble', icon: '◉' },
   { path: '/customers', label: 'Clients', icon: '◎' },
   { path: '/accounts', label: 'Comptes', icon: '▥' },
