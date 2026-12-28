@@ -13,6 +13,7 @@ public class SecurityConfig {
 
     static final String CLIENT = "CLIENT";
     static final String CONSEILLER = "CONSEILLER";
+    static final String BOT = "BOT";
 
     @Bean
     SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
@@ -22,6 +23,8 @@ public class SecurityConfig {
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers("/actuator/health/**", "/actuator/info").permitAll()
                         .requestMatchers(HttpMethod.GET, "/statements/mine").hasRole(CLIENT)
+                        // consultation depuis Telegram : outil MCP du credit-service (jeton du bot), e-mail du lien vérifié
+                        .requestMatchers(HttpMethod.GET, "/statements/customer").hasRole(BOT)
                         .requestMatchers("/statements/jobs/**").hasRole(CONSEILLER)
                         .requestMatchers(HttpMethod.GET, "/statements").hasRole(CONSEILLER)
                         // propriétaire ou conseiller : vérifié dans le contrôleur

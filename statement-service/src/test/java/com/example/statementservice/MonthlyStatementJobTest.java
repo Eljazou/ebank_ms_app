@@ -103,7 +103,7 @@ class MonthlyStatementJobTest {
 
     private JwtRequestPostProcessor user(String username, String email, String role) {
         return jwt().jwt(j -> j.subject(username).claim("preferred_username", username)
-                        .claim("email", email).claim("email_verified", true)
+                        .claim("email", email == null ? "" : email).claim("email_verified", email != null)
                         .claim("realm_access", Map.of("roles", List.of(role))))
                 .authorities(new SimpleGrantedAuthority("ROLE_" + role));
     }
@@ -139,6 +139,17 @@ class MonthlyStatementJobTest {
                 .andExpect(header().string("Content-Type", "application/pdf"))
                 .andReturn().getResponse().getContentAsByteArray();
         assertThat(new String(pdf, 0, 4)).isEqualTo("%PDF");
+    }
+
+    @Test
+    void botReadsStatementsOfTheLinkedCustomerOnly() throws Exception {
+        runner.run(MONTH);
+        JwtRequestPostProcessor bot = user("service-account-ebank-bot", null, "BOT");
+        mvc.perform(get("/statements/customer").param("email", "client1@ebank.local").with(bot))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.length()").value(1))
+                .andExpect(jsonPath("$[0].accountId").value("acc-1"));
+        mvc.perform(get("/statements/customer").param("email", "client1@ebank.local").with(client2()))
+                .andExpect(status().isForbidden());
     }
 
     @Test

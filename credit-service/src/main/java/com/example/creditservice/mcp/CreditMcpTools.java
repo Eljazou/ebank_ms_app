@@ -3,7 +3,10 @@ package com.example.creditservice.mcp;
 import com.example.creditservice.domain.Channel;
 import com.example.creditservice.domain.Owner;
 import com.example.creditservice.service.CreditRequestService;
+import com.example.creditservice.service.InvalidRequestException;
 import com.example.creditservice.service.TelegramLinkService;
+import com.example.creditservice.statements.StatementClient;
+import com.example.creditservice.statements.StatementClient.StatementSummary;
 import com.example.creditservice.web.CreditRequestDto;
 import org.springframework.ai.mcp.annotation.McpTool;
 import org.springframework.ai.mcp.annotation.McpToolParam;
@@ -22,10 +25,12 @@ public class CreditMcpTools {
 
     private final TelegramLinkService links;
     private final CreditRequestService credits;
+    private final StatementClient statements;
 
-    public CreditMcpTools(TelegramLinkService links, CreditRequestService credits) {
+    public CreditMcpTools(TelegramLinkService links, CreditRequestService credits, StatementClient statements) {
         this.links = links;
         this.credits = credits;
+        this.statements = statements;
     }
 
     public record LinkedIdentity(String username, String fullName) {
@@ -63,5 +68,17 @@ public class CreditMcpTools {
             @McpToolParam(description = "Identifiant du chat Telegram") String telegramChatId) {
         Owner owner = links.resolve(telegramChatId);
         return credits.findMine(owner.id()).stream().map(CreditRequestDto::from).toList();
+    }
+
+    @McpTool(name = "listMyStatements",
+            description = "Liste les relevés bancaires mensuels du client lié au chat Telegram (consultation du statement-service)")
+    public List<StatementSummary> listMyStatements(
+            @McpToolParam(description = "Identifiant du chat Telegram") String telegramChatId) {
+        Owner owner = links.resolve(telegramChatId);
+        if (owner.email() == null) {
+            throw new InvalidRequestException("Votre lien Telegram date d'avant les relevés : générez un nouveau code "
+                    + "sur la page « Lier Telegram » puis renvoyez /lier CODE.");
+        }
+        return statements.statementsOf(owner.email());
     }
 }

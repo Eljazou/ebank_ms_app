@@ -27,6 +27,12 @@ public class StatementQueryService {
     }
 
     @Transactional(readOnly = true)
+    public List<Statement> ofCustomerEmail(String email) {
+        return email == null || email.isBlank() ? List.of()
+                : repository.findByCustomerEmailIgnoreCaseOrderByPeriodDescAccountIdAsc(email);
+    }
+
+    @Transactional(readOnly = true)
     public List<Statement> all(String month) {
         return month == null || month.isBlank()
                 ? repository.findAllByOrderByPeriodDescAccountIdAsc()

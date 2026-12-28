@@ -49,6 +49,7 @@ public class CreditConversation {
             /lier CODE : lier ce chat à votre identité E-Bank (code généré sur la page « Lier Telegram »)
             /credit : demander un crédit (montant, durée, puis confirmation)
             /mesdemandes : voir l'état de vos demandes
+            /releves : voir vos relevés bancaires mensuels
             /annuler : abandonner la demande en cours
             Vous pouvez aussi écrire librement, par exemple « je veux un crédit de 50000 MAD sur 24 mois ».""";
     static final String ASK_AMOUNT = "Quel montant souhaitez-vous emprunter ? (entre 1 000 et 1 000 000 MAD)";
@@ -93,6 +94,7 @@ public class CreditConversation {
         if (lower.startsWith("/lier")) return Optional.of(link(chatId, message.substring(5).trim()));
         if (lower.equals("/credit") || lower.equals("/crédit")) return Optional.of(start(chatId));
         if (lower.equals("/mesdemandes")) return Optional.of(myRequests(chatId));
+        if (lower.equals("/releves") || lower.equals("/relevés")) return Optional.of(myStatements(chatId));
         if (lower.equals("/annuler")) return Optional.of(cancel(chatId));
 
         Draft draft = drafts.get(chatId);
@@ -142,6 +144,26 @@ public class CreditConversation {
             return "Vos demandes de crédit :\n" + requests.stream().map(CreditConversation::describe)
                     .collect(Collectors.joining("\n"));
         });
+    }
+
+    /** /releves : relevés mensuels du client lié (outil MCP listMyStatements, identité résolue côté serveur). */
+    public String myStatements(String chatId) {
+        return withIncidentHandling(() -> {
+            if (gateway.linkedIdentity(chatId).isEmpty()) return NOT_LINKED;
+            List<StatementView> statements = gateway.listMyStatements(chatId);
+            if (statements.isEmpty()) return "Vous n'avez encore aucun relevé. Ils sont générés au début de chaque mois.";
+            return "Vos relevés mensuels :\n" + statements.stream().map(CreditConversation::describe)
+                    .collect(Collectors.joining("\n"))
+                    + "\nDétail et PDF : page « Mes relevés » de l'application E-Bank.";
+        });
+    }
+
+    static String describe(StatementView s) {
+        String account = s.accountId() == null ? "" : s.accountId().substring(0, Math.min(8, s.accountId().length()));
+        return "• " + s.period() + " — compte " + account + "… — ouverture " + formatAmount(BigDecimal.valueOf(s.openingBalance()))
+                + " MAD, débits " + formatAmount(BigDecimal.valueOf(s.totalDebits()))
+                + ", crédits " + formatAmount(BigDecimal.valueOf(s.totalCredits()))
+                + ", clôture " + formatAmount(BigDecimal.valueOf(s.closingBalance())) + " MAD";
     }
 
     private String link(String chatId, String code) {

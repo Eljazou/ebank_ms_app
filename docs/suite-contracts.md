@@ -64,6 +64,7 @@ MCP (`/mcp`, streamable HTTP, jeton client-credentials du bot, rôle `BOT` oblig
 | `getLinkedIdentity` | `telegramChatId` | nom de l'utilisateur lié, ou erreur « non lié » |
 | `submitCreditRequest` | `telegramChatId`, `amount`, `durationMonths` | crée une demande canal `TELEGRAM` pour l'utilisateur lié, renvoie la référence |
 | `listMyCreditRequests` | `telegramChatId` | demandes de l'utilisateur lié |
+| `listMyStatements` | `telegramChatId` | relevés de l'utilisateur lié (REST `GET /statements/customer?email=` du statement-service, rôle BOT) |
 
 L'identité vient toujours du lien enregistré côté credit-service, jamais d'un nom envoyé par le bot.
 Le bot ne donne jamais ces outils au LLM : il les appelle lui-même après la confirmation explicite.
@@ -85,6 +86,7 @@ Base propre (H2 fichier `data/statement-db`) : table `statement` (unique `accoun
 | GET | `/statements?month=` | CONSEILLER | tous les relevés (d'un mois) |
 | GET | `/statements/{id}` | propriétaire ou CONSEILLER | relevé + opérations, 403 pour un autre client |
 | GET | `/statements/{id}/pdf` | propriétaire ou CONSEILLER | PDF (pièce jointe) |
+| GET | `/statements/customer?email=` | BOT | relevés d'un client (appelé par l'outil MCP du credit-service) |
 | POST | `/statements/jobs?month=` | CONSEILLER | lance le job ; `{status, accountsRead, created, updated, totalForMonth}` |
 
 Gateway : `/STATEMENT-SERVICE/**` (jeton valide). Proxy Angular : `/api/statements` → `/STATEMENT-SERVICE/statements`.

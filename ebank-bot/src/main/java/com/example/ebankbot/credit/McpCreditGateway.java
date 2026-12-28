@@ -92,6 +92,12 @@ public class McpCreditGateway implements CreditGateway {
         return json.readValue(text, new TypeReference<List<CreditRequestView>>() { });
     }
 
+    @Override
+    public List<StatementView> listMyStatements(String telegramChatId) {
+        String text = call("listMyStatements", Map.of("telegramChatId", telegramChatId));
+        return json.readValue(text, new TypeReference<List<StatementView>>() { });
+    }
+
     /** Appelle un outil et renvoie son texte ; distingue refus métier et indisponibilité. */
     private String call(String tool, Map<String, Object> arguments) {
         McpSchema.CallToolResult result;

@@ -440,6 +440,13 @@ configuration locale. Vérification : http://localhost:8888/statement-service/de
    curl -i -H "Authorization: Bearer $(tok client2)" $S/statements/<id d'un relevé de client1>      # 403
    ```
 
+### Consultation des relevés depuis Telegram (MCP)
+
+`/releves` sur Telegram : le bot appelle l'outil MCP `listMyStatements(telegramChatId)` du credit-service, qui
+retrouve l'identité liée au chat (avec son e-mail vérifié, enregistré au moment de la liaison) puis consulte le
+statement-service en REST (`GET /statements/customer?email=`, réservé au rôle BOT, avec le jeton du bot relayé).
+Le bot n'envoie jamais d'identité. Un chat lié avant la V3 doit être relié une fois (nouveau code, `/lier CODE`).
+
 ### Captures d'écran (V3)
 
 **Conseiller : relance du job pour le même mois, 0 relevé créé, 18 mis à jour (aucun doublon)**

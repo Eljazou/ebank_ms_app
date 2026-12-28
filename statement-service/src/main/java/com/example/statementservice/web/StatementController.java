@@ -37,6 +37,12 @@ public class StatementController {
         return queries.mine(jwt).stream().map(StatementSummary::of).toList();
     }
 
+    /** Bot (via l'outil MCP listMyStatements du credit-service) : relevés du client lié au chat Telegram. */
+    @GetMapping("/customer")
+    public List<StatementSummary> ofCustomer(@RequestParam String email) {
+        return queries.ofCustomerEmail(email).stream().map(StatementSummary::of).toList();
+    }
+
     /** Conseiller : tous les relevés, éventuellement pour un mois (AAAA-MM). */
     @GetMapping
     public List<StatementSummary> all(@RequestParam(required = false) String month) {

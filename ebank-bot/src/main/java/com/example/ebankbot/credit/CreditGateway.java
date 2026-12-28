@@ -22,4 +22,7 @@ public interface CreditGateway {
     CreditRequestView submitCreditRequest(String telegramChatId, BigDecimal amount, int durationMonths);
 
     List<CreditRequestView> listMyCreditRequests(String telegramChatId);
+
+    /** Relevés mensuels du client lié à ce chat (le credit-service consulte le statement-service). */
+    List<StatementView> listMyStatements(String telegramChatId);
 }
