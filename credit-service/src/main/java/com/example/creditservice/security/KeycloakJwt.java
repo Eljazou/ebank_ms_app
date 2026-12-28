@@ -38,8 +38,9 @@ public final class KeycloakJwt {
     public static Owner owner(Jwt jwt) {
         String username = jwt.getClaimAsString("preferred_username");
         String name = jwt.getClaimAsString("name");
+        String email = Boolean.TRUE.equals(jwt.getClaimAsBoolean("email_verified")) ? jwt.getClaimAsString("email") : null;
         return new Owner(jwt.getSubject(), username != null ? username : jwt.getSubject(),
-                name != null ? name : username);
+                name != null ? name : username, email);
     }
 
     public static boolean hasRole(Jwt jwt, String role) {

@@ -236,4 +236,25 @@ class CreditConversationTest {
             return now;
         }
     }
+
+    @Test
+    void statementsAreListedForTheLinkedChatOnly() {
+        when(gateway.linkedIdentity(CHAT)).thenReturn(java.util.Optional.of("Sara Alaoui"));
+        when(gateway.listMyStatements(CHAT)).thenReturn(List.of(
+                new StatementView(1L, "045ac043-c17f", "SAVING-ACCOUNT", "2026-11", 34205.55, 31785.60, 7376.68, 4956.73, 7)));
+
+        String reply = conversation.handle(CHAT, "/releves").orElseThrow();
+
+        org.assertj.core.api.Assertions.assertThat(reply).contains("2026-11").contains("045ac043");
+        verify(gateway).listMyStatements(CHAT);
+    }
+
+    @Test
+    void statementsRequireALinkedChat() {
+        when(gateway.linkedIdentity(CHAT)).thenReturn(java.util.Optional.empty());
+
+        org.assertj.core.api.Assertions.assertThat(conversation.handle(CHAT, "/releves").orElseThrow())
+                .isEqualTo(CreditConversation.NOT_LINKED);
+        verify(gateway, never()).listMyStatements(anyString());
+    }
 }

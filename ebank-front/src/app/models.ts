@@ -55,3 +55,42 @@ export interface LinkCode {
   code: string;
   expiresAt: string;
 }
+
+export interface StatementSummary {
+  id: number;
+  accountId: string;
+  accountType: string;
+  period: string;
+  customerId: number;
+  customerName: string | null;
+  openingBalance: number;
+  closingBalance: number;
+  totalDebits: number;
+  totalCredits: number;
+  operationCount: number;
+  generatedAt: string;
+}
+
+export interface StatementLine {
+  operationId: string;
+  occurredAt: string;
+  type: 'DEBIT' | 'CREDIT';
+  amount: number;
+  description: string | null;
+}
+
+export interface StatementDetail {
+  summary: StatementSummary;
+  lines: StatementLine[];
+}
+
+export interface StatementJobResult {
+  executionId: number;
+  month: string;
+  status: string;
+  accountsRead: number;
+  statementsWritten: number;
+  created: number;
+  updated: number;
+  totalForMonth: number;
+}

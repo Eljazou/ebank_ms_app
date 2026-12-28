@@ -25,7 +25,7 @@ export class Chat {
   suggestions = [
     'Donne-moi la liste des clients',
     'Quels sont les comptes du client 1 ?',
-    'Quel est le solde total des comptes de Hassan ?',
+    'Quel est le solde total des comptes de Sara Alaoui ?',
     'Crée un client nommé Sara, email sara@gmail.com'
   ];
 

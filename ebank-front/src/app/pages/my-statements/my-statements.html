@@ -1,0 +1,46 @@
+<div class="page-head">
+  <div>
+    <h1>Mes relevés</h1>
+    <p>Relevés mensuels de vos comptes, générés chaque début de mois</p>
+  </div>
+  <div>
+    <button class="btn btn-ghost" (click)="load()">↻ Actualiser</button>
+  </div>
+</div>
+
+@if (error()) { <div class="alert alert-error">{{ error() }}</div> }
+
+<div class="card">
+  @if (loading()) {
+    <p class="empty">Chargement…</p>
+  } @else if (list().length) {
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr><th>Mois</th><th>Compte</th><th style="text-align:right">Ouverture</th><th style="text-align:right">Débits</th>
+            <th style="text-align:right">Crédits</th><th style="text-align:right">Clôture</th><th>Opérations</th><th></th></tr>
+        </thead>
+        <tbody>
+          @for (s of list(); track s.id) {
+            <tr class="clickable" [class.selected]="selected()?.summary?.id === s.id" (click)="open(s)">
+              <td style="text-transform: capitalize">{{ label(s.period) }}</td>
+              <td class="mono" [title]="s.accountId">{{ s.accountId.slice(0, 8) }}… · {{ s.accountType === 'SAVING-ACCOUNT' ? 'Épargne' : 'Courant' }}</td>
+              <td class="amount" style="text-align:right">{{ s.openingBalance | currency: 'MAD' : 'symbol' : '1.2-2' }}</td>
+              <td class="amount" style="text-align:right">{{ s.totalDebits | currency: 'MAD' : 'symbol' : '1.2-2' }}</td>
+              <td class="amount" style="text-align:right">{{ s.totalCredits | currency: 'MAD' : 'symbol' : '1.2-2' }}</td>
+              <td class="amount" style="text-align:right">{{ s.closingBalance | currency: 'MAD' : 'symbol' : '1.2-2' }}</td>
+              <td>{{ s.operationCount }}</td>
+              <td><button class="btn btn-ghost" (click)="download(s); $event.stopPropagation()" title="Télécharger le PDF">⤓ PDF</button></td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  } @else {
+    <p class="empty">Aucun relevé pour l'instant. Les relevés sont générés au début de chaque mois.</p>
+  }
+</div>
+
+@if (selected(); as detail) {
+  <app-statement-view [statement]="detail" (closed)="selected.set(null)" (download)="download(detail.summary)" />
+}

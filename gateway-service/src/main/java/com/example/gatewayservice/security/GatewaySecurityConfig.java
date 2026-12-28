@@ -35,6 +35,8 @@ public class GatewaySecurityConfig {
                         // le serveur MCP du crédit est réservé au bot, qui l'appelle directement
                         .pathMatchers("/CREDIT-SERVICE/mcp/**").denyAll()
                         .pathMatchers("/CREDIT-SERVICE/**").authenticated()
+                        // relevés : le statement-service applique les droits (client = ses relevés, conseiller = job)
+                        .pathMatchers("/STATEMENT-SERVICE/**").authenticated()
                         .pathMatchers("/ANALYTICS-SERVICE/**").hasRole("CONSEILLER")
                         .pathMatchers("/CUSTOMER-SERVICE/**", "/EBANK-SERVICE/**").hasRole("CONSEILLER")
                         .anyExchange().denyAll())

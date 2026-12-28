@@ -20,8 +20,8 @@ public class CustomerServiceApplication {
     CommandLineRunner commandLineRunner(CustomerService customerService) {
         return args -> {
             List<Customer> customerList = List.of(
-                    Customer.builder().name("Hassan").email("hassan@gmail.com").build(),
-                    Customer.builder().name("Mohamed").email("mohamed@gmail.com").build(),
+                    Customer.builder().name("Sara Alaoui").email("client1@ebank.local").build(),
+                    Customer.builder().name("Youssef Bennani").email("client2@ebank.local").build(),
                     Customer.builder().name("Imane").email("imane@gmail.com").build()
             );
             customerList.forEach(customerService::saveCustomer);

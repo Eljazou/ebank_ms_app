@@ -8,6 +8,8 @@ import { MyCredits } from './pages/my-credits/my-credits';
 import { TelegramLink } from './pages/telegram-link/telegram-link';
 import { AdvisorCredits } from './pages/advisor-credits/advisor-credits';
 import { CreditDashboard } from './pages/credit-dashboard/credit-dashboard';
+import { MyStatements } from './pages/my-statements/my-statements';
+import { AdvisorStatements } from './pages/advisor-statements/advisor-statements';
 import { NoAccess } from './pages/no-access/no-access';
 import { homeRedirect, roleGuard } from './auth/role.guard';
 
@@ -20,11 +22,13 @@ export const routes: Routes = [
   // Espace client
   { path: 'credits/new', component: CreditForm, canActivate: client, title: 'ebank · Nouvelle demande' },
   { path: 'credits/mine', component: MyCredits, canActivate: client, title: 'ebank · Mes demandes' },
+  { path: 'statements/mine', component: MyStatements, canActivate: client, title: 'ebank · Mes relevés' },
   { path: 'telegram', component: TelegramLink, canActivate: client, title: 'ebank · Lier Telegram' },
 
   // Espace conseiller
   { path: 'advisor/credits', component: AdvisorCredits, canActivate: advisor, title: 'ebank · Demandes de crédit' },
   { path: 'advisor/dashboard', component: CreditDashboard, canActivate: advisor, title: 'ebank · Tableau de bord crédits' },
+  { path: 'advisor/statements', component: AdvisorStatements, canActivate: advisor, title: 'ebank · Relevés mensuels' },
   {
     path: 'advisor/operations', canActivate: advisor, title: 'ebank · Opérations en temps réel',
     loadComponent: () => import('./pages/analytics/analytics').then(m => m.Analytics)

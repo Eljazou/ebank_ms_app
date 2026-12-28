@@ -1,6 +1,9 @@
 package com.example.creditservice;
 
 import com.example.creditservice.mcp.CreditMcpTools;
+import com.example.creditservice.statements.StatementClient;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
+import static org.mockito.Mockito.when;
 import com.example.creditservice.web.CreditRequestDto;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -44,6 +47,9 @@ class CreditApiSecurityTest {
     @Autowired
     CreditMcpTools mcpTools;
 
+    @MockitoBean
+    StatementClient statementClient;
+
     private final String client1Id = UUID.randomUUID().toString();
     private final String client2Id = UUID.randomUUID().toString();
 
@@ -51,6 +57,7 @@ class CreditApiSecurityTest {
         return jwt().jwt(j -> j.subject(sub)
                         .claim("preferred_username", username)
                         .claim("name", username)
+                        .claim("email", username + "@ebank.local").claim("email_verified", true)
                         .claim("realm_access", Map.of("roles", List.of(role))))
                 .authorities(new SimpleGrantedAuthority("ROLE_" + role));
     }
@@ -183,6 +190,21 @@ class CreditApiSecurityTest {
                 .andExpect(jsonPath("$.byChannel.TELEGRAM").isNumber())
                 .andExpect(jsonPath("$.refused").isNumber())
                 .andExpect(jsonPath("$.averageDecisionHours").isNumber());
+    }
+
+    @Test
+    void telegramStatementsUseTheEmailOfTheLinkedIdentity() throws Exception {
+        String codeJson = mvc.perform(post("/telegram/link-code").with(client1()))
+                .andExpect(status().isCreated()).andReturn().getResponse().getContentAsString();
+        String code = JsonPath.read(codeJson, "$.code");
+        String chatId = "chat-" + UUID.randomUUID();
+        mcpTools.linkTelegramAccount(code, chatId);
+        var summary = new StatementClient.StatementSummary(1L, "acc-1", "CURRENT-ACCOUNT", "2026-11",
+                100, 150, 10, 60, 2);
+        when(statementClient.statementsOf("client1@ebank.local")).thenReturn(List.of(summary));
+
+        assertThat(mcpTools.listMyStatements(chatId)).containsExactly(summary);
+        assertThatThrownBy(() -> mcpTools.listMyStatements("unlinked-chat")).isInstanceOf(RuntimeException.class);
     }
 
     @Test

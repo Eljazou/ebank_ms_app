@@ -13,6 +13,8 @@
 | ebank-bot | 8058 |
 | credit-service | 8059 |
 | analytics-service | 8060 |
+| statement-service | 8061 |
+| config-service | 8888 |
 | Angular (ng serve) | 4200 |
 
 ## Keycloak
@@ -62,6 +64,7 @@ MCP (`/mcp`, streamable HTTP, jeton client-credentials du bot, rôle `BOT` oblig
 | `getLinkedIdentity` | `telegramChatId` | nom de l'utilisateur lié, ou erreur « non lié » |
 | `submitCreditRequest` | `telegramChatId`, `amount`, `durationMonths` | crée une demande canal `TELEGRAM` pour l'utilisateur lié, renvoie la référence |
 | `listMyCreditRequests` | `telegramChatId` | demandes de l'utilisateur lié |
+| `listMyStatements` | `telegramChatId` | relevés de l'utilisateur lié (REST `GET /statements/customer?email=` du statement-service, rôle BOT) |
 
 L'identité vient toujours du lien enregistré côté credit-service, jamais d'un nom envoyé par le bot.
 Le bot ne donne jamais ces outils au LLM : il les appelle lui-même après la confirmation explicite.
@@ -71,3 +74,28 @@ Le bot ne donne jamais ces outils au LLM : il les appelle lui-même après la co
 - Topic `bank-operations`, clé = id du compte, valeur JSON
   `{operationId, accountId, type: "DEBIT"|"CREDIT", amount, occurredAt (ISO-8601)}`.
 - analytics-service (:8060) : Kafka Streams, indicateurs par compte et par fenêtre de temps, API réservée au rôle CONSEILLER.
+
+## statement-service (:8061)
+
+Relevés mensuels générés par le job Spring Batch `monthlyStatementJob` (paramètre `month` = `AAAA-MM`).
+Base propre (H2 fichier `data/statement-db`) : table `statement` (unique `account_id` + `period`) et `statement_line`.
+
+| Méthode | Chemin | Rôle | Réponse |
+|---|---|---|---|
+| GET | `/statements/mine` | CLIENT | relevés dont l'e-mail du titulaire = e-mail vérifié du jeton |
+| GET | `/statements?month=` | CONSEILLER | tous les relevés (d'un mois) |
+| GET | `/statements/{id}` | propriétaire ou CONSEILLER | relevé + opérations, 403 pour un autre client |
+| GET | `/statements/{id}/pdf` | propriétaire ou CONSEILLER | PDF (pièce jointe) |
+| GET | `/statements/customer?email=` | BOT | relevés d'un client (appelé par l'outil MCP du credit-service) |
+| POST | `/statements/jobs?month=` | CONSEILLER | lance le job ; `{status, accountsRead, created, updated, totalForMonth}` |
+
+Gateway : `/STATEMENT-SERVICE/**` (jeton valide). Proxy Angular : `/api/statements` → `/STATEMENT-SERVICE/statements`.
+
+Source des données (ebank-service, appel direct via Eureka) : `GET /operations/monthly?month=AAAA-MM` →
+`[{accountId, accountType, customerId, customerName, customerEmail, month, balanceAtPeriodEnd, operations[]}]`,
+uniquement les comptes ayant au moins une opération sur le mois.
+
+## config-service (:8888)
+
+Spring Cloud Config Server en mode `native`, dépôt `config-repo/` (`application.properties` commun +
+`<spring.application.name>.properties`). Les services l'importent avec `optional:configserver:` : il est facultatif.
